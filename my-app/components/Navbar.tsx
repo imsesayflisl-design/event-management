@@ -3,24 +3,19 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
-import { useRouter } from "next/navigation"
+import { SignInButton, SignUpButton, UserButton } from "@clerk/nextjs"
 
-export function Navbar({ userEmail }: { userEmail: string | null }) {
+export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname()
-  const router = useRouter()
-  const supabase = createClient()
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut()
-    router.refresh()
-  }
 
   const links = [
-    { href: "/", label: "Dashboard" },
+    { href: "/", label: "Home" },
+    { href: "/about", label: "About" },
+    { href: "/dashboard", label: "Dashboard" },
     { href: "/events", label: "Events" },
     { href: "/events/new", label: "Create Event" },
+    { href: "/profile", label: "Profile" },
   ]
 
   return (
@@ -48,19 +43,15 @@ export function Navbar({ userEmail }: { userEmail: string | null }) {
                 {link.label}
               </Link>
             ))}
-            {userEmail && (
-              <div className="flex items-center gap-3 ml-4 pl-4 border-l border-zinc-200 dark:border-zinc-700">
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                  {userEmail}
-                </span>
-                <button
-                  onClick={handleSignOut}
-                  className="px-4 py-2 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950 transition-colors duration-200"
-                >
-                  Sign Out
-                </button>
-              </div>
-            )}
+          </div>
+
+            <div className="hidden md:flex items-center gap-3">
+              <SignInButton />
+              <SignUpButton />
+            </div>
+
+          <div className="hidden md:flex items-center gap-3">
+            <UserButton />
           </div>
 
           <button
@@ -109,19 +100,15 @@ export function Navbar({ userEmail }: { userEmail: string | null }) {
                 {link.label}
               </Link>
             ))}
-            {userEmail && (
-              <div className="pt-2 mt-2 border-t border-zinc-200 dark:border-zinc-700">
-                <div className="px-4 py-2 text-sm text-zinc-500 dark:text-zinc-400">
-                  {userEmail}
-                </div>
-                <button
-                  onClick={handleSignOut}
-                  className="block w-full text-left px-4 py-2 rounded-xl text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950 transition-colors duration-200"
-                >
-                  Sign Out
-                </button>
+            <div className="pt-2 mt-2 border-t border-zinc-200 dark:border-zinc-700">
+               <div className="flex items-center justify-between">
+                 <SignInButton />
+                 <SignUpButton />
+               </div>
+              <div className="mt-2">
+                <UserButton />
               </div>
-            )}
+            </div>
           </div>
         )}
       </div>

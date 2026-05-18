@@ -2,21 +2,17 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { auth } from "@clerk/nextjs/server"
 import { prisma } from "@/lib/prisma"
-import { createClient } from "@/lib/supabase/server"
 
 export async function signOut() {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
-  redirect("/login")
+  // Clerk handles sign out automatically
+  redirect("/")
 }
 
 export async function createEvent(formData: FormData) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
+  const { userId } = await auth()
+  if (!userId) throw new Error("Unauthorized")
 
   const title = formData.get("title") as string
   const date = formData.get("date") as string
@@ -31,6 +27,7 @@ export async function createEvent(formData: FormData) {
       title,
       date: new Date(date),
       notes: notes || null,
+      authorId: userId,
     },
   })
 
@@ -39,11 +36,8 @@ export async function createEvent(formData: FormData) {
 }
 
 export async function updateEvent(id: string, formData: FormData) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
+  const { userId } = await auth()
+  if (!userId) throw new Error("Unauthorized")
 
   const title = formData.get("title") as string
   const date = formData.get("date") as string
@@ -51,6 +45,15 @@ export async function updateEvent(id: string, formData: FormData) {
 
   if (!title || !date) {
     return { error: "Title and date are required" }
+  }
+
+  // Find the event to check ownership
+  const existingEvent = await prisma.event.findUnique({ where: { id } })
+  if (!existingEvent) {
+    return { error: "Event not found" }
+  }
+  if (existingEvent.authorId !== userId) {
+    return { error: "Unauthorized" }
   }
 
   await prisma.event.update({
@@ -67,11 +70,17 @@ export async function updateEvent(id: string, formData: FormData) {
 }
 
 export async function deleteEvent(id: string) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
+  const { userId } = await auth()
+  if (!userId) throw new Error("Unauthorized")
+
+  // Find the event to check ownership
+  const existingEvent = await prisma.event.findUnique({ where: { id } })
+  if (!existingEvent) {
+    return { error: "Event not found" }
+  }
+  if (existingEvent.authorId !== userId) {
+    return { error: "Unauthorized" }
+  }
 
   await prisma.event.delete({ where: { id } })
   revalidatePath("/events")

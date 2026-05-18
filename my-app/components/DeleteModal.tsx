@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
+import { useUser } from "@clerk/nextjs"
 
 export function DeleteModal({
   eventId,
@@ -17,15 +17,12 @@ export function DeleteModal({
 }) {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
+  const { user } = useUser()
 
   if (!isOpen) return null
 
   const handleDelete = async () => {
     setLoading(true)
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
     if (!user) return
 
     const res = await fetch(`/api/events/${eventId}`, {
